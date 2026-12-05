@@ -135,6 +135,11 @@ describe('civ1-world-civilizations', (): void => {
     it(`keeps every start, Civilization's own included, at least ${gap} hexes apart on ${key}`, (): void => {
       expect(starts).to.have.lengthOf(26);
 
+      starts.forEach(({ x, y }) => {
+        expect(x).to.be.within(0, width - 1);
+        expect(y).to.be.within(0, height - 1);
+      });
+
       starts.forEach((a, i) =>
         starts
           .slice(i + 1)
