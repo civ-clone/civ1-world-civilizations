@@ -15,6 +15,9 @@ import Civilization from '@civ-clone/core-civilization/Civilization';
 import CityNameRegistry from '@civ-clone/core-civilization/CityNameRegistry';
 import Leader from '@civ-clone/core-civilization/Leader';
 import { earthMaps } from '@civ-clone/civ1-earth-generator/EarthMaps';
+import HexOddRTopology from '@civ-clone/core-world/HexOddRTopology';
+import World from '@civ-clone/core-world/World';
+import { hexEarthMaps } from '@civ-clone/civ1-earth-generator/HexEarthMaps';
 import earthStartTiles from '../EarthStartTiles';
 import registerCiv1CityNames from '@civ-clone/civ1-civilization/registerCityNames';
 import { expect } from 'chai';
@@ -115,6 +118,48 @@ describe('civ1-world-civilizations', (): void => {
             Math.hypot(Math.min(dx, map.width - dx), a.y - b.y)
           ).to.be.at.least(5);
         })
+      );
+    });
+  });
+
+  hexEarthMaps.forEach((map) => {
+    const { width, height } = map.map,
+      key = `hex-odd-r/${map.generatorId}/${width}x${height}`,
+      topology = new HexOddRTopology(width, height),
+      gap = map.generatorId === 'earth-civ5' && width === 56 ? 4 : 5,
+      starts = [
+        ...map.startTiles.map(([, coordinates]) => coordinates),
+        ...earthStartTiles.map(([, startTiles]) => startTiles[key]),
+      ];
+
+    it(`keeps every start, Civilization's own included, at least ${gap} hexes apart on ${key}`, (): void => {
+      expect(starts).to.have.lengthOf(26);
+
+      starts.forEach((a, i) =>
+        starts
+          .slice(i + 1)
+          .forEach((b) =>
+            expect(topology.distance(a.x, a.y, b.x, b.y)).to.be.at.least(gap)
+          )
+      );
+    });
+
+    it(`gives each civilization its start on ${key}`, (): void => {
+      const world = {
+        width: () => width,
+        height: () => height,
+        topologyId: () => 'hex-odd-r',
+        generatorId: () => map.generatorId,
+        get: (x: number, y: number) => ({ x, y }),
+      } as unknown as World;
+
+      earthStartTiles.forEach(([CivilizationType, startTiles]) =>
+        expect(
+          earthStartTileRegistryInstance.getStartTileByCivilizationAndWorld(
+            CivilizationType,
+            world
+          )
+        ).to.eql(startTiles[key])
       );
     });
   });
